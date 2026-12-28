@@ -1101,12 +1101,12 @@
     const nextRepeat = st.repeat_mode === "off" ? "track" : (st.repeat_mode === "track" ? "queue" : "off");
     const repBtn = el("button", t("repeat") + ": " + (st.repeat_mode || "off"), "secondary btn-sm");
     repBtn.type = "button";
-    repBtn.onclick = () => void sendCtrl("control", { action: "repeat", mode: nextRepeat }, repBtn);
+    repBtn.onclick = () => void sendCtrl("control", { action: "set_repeat", repeat_mode: nextRepeat }, repBtn);
 
     const nextMode = st.queue_mode === "fair" ? "linear" : "fair";
     const modeBtn = el("button", t("queueMode") + ": " + (st.queue_mode || "fair"), "secondary btn-sm");
     modeBtn.type = "button";
-    modeBtn.onclick = () => void sendCtrl("control", { action: "queue_mode", mode: nextMode }, modeBtn);
+    modeBtn.onclick = () => void sendCtrl("control", { action: "set_queue_mode", queue_mode: nextMode }, modeBtn);
 
     const volWrap = el("div", null, "vol-wrap");
     const volLbl = el("small", (st.volume ?? 80) + "%", "mono");
@@ -1117,7 +1117,7 @@
     volIn.step = "5";
     volIn.value = String(st.volume ?? 80);
     volIn.oninput = () => { volLbl.textContent = volIn.value + "%"; };
-    volIn.onchange = () => void sendCtrl("control", { action: "volume", volume: Number(volIn.value) });
+    volIn.onchange = () => void sendCtrl("control", { action: "set_volume", volume: Number(volIn.value) });
     volWrap.append(el("small", t("volume")), volIn, volLbl);
 
     const clrQBtn = el("button", t("clearQueue"), "danger btn-sm");
@@ -1185,7 +1185,7 @@
       inspCard.append(el("h3", t("playlistsTitle") + " (" + playlists.length + ")"));
       makeTable(inspCard, [t("colLabel"), "Tracks", "ID"], playlists.map(p => [
         p.name || "Untitled",
-        String((p.items || []).length || p.item_count || 0),
+        String(p.item_count ?? (p.items || []).length),
         el("code", p.id),
       ]));
     }
@@ -1376,31 +1376,31 @@
           const topBtn = el("button", "↑", "secondary btn-icon");
           topBtn.type = "button";
           topBtn.title = "Make primary";
-          topBtn.onclick = () => void run(async () => { lastOverview = await api("cookies/" + c.id + "/move", "POST", { dir: "top" }); renderShell(); }, topBtn);
+          topBtn.onclick = () => void run(async () => { lastOverview = await api("cookies/" + encodeURIComponent(c.id) + "/move", "POST", { dir: "top" }); renderShell(); }, topBtn);
           const upBtn = el("button", "▲", "secondary btn-icon");
           upBtn.type = "button";
           upBtn.title = "Move up";
-          upBtn.onclick = () => void run(async () => { lastOverview = await api("cookies/" + c.id + "/move", "POST", { dir: "up" }); renderShell(); }, upBtn);
+          upBtn.onclick = () => void run(async () => { lastOverview = await api("cookies/" + encodeURIComponent(c.id) + "/move", "POST", { dir: "up" }); renderShell(); }, upBtn);
           acts.append(topBtn, upBtn);
         }
         if (idx + 1 < cookies.length) {
           const dnBtn = el("button", "▼", "secondary btn-icon");
           dnBtn.type = "button";
           dnBtn.title = "Move down";
-          dnBtn.onclick = () => void run(async () => { lastOverview = await api("cookies/" + c.id + "/move", "POST", { dir: "down" }); renderShell(); }, dnBtn);
+          dnBtn.onclick = () => void run(async () => { lastOverview = await api("cookies/" + encodeURIComponent(c.id) + "/move", "POST", { dir: "down" }); renderShell(); }, dnBtn);
           acts.append(dnBtn);
         }
         const rstBtn = el("button", t("reset"), "secondary btn-sm");
         rstBtn.type = "button";
         rstBtn.onclick = () => void run(async () => {
-          lastOverview = await api("cookies/" + c.id + "/reset-health", "POST", {});
+          lastOverview = await api("cookies/" + encodeURIComponent(c.id) + "/reset-health", "POST", {});
           notice(t("cookieHealthReset"));
           renderShell();
         }, rstBtn);
         const rmBtn = el("button", t("remove"), "danger btn-sm");
         rmBtn.type = "button";
         rmBtn.onclick = () => void run(async () => {
-          lastOverview = await api("cookies/" + c.id, "DELETE");
+          lastOverview = await api("cookies/" + encodeURIComponent(c.id), "DELETE");
           renderShell();
         }, rmBtn);
         acts.append(rstBtn, rmBtn);
@@ -1718,7 +1718,7 @@
             el("code", f.instance || f.url || "—"),
             pill(f.ok ? "OK" : "Failed", f.ok ? "ok" : "bad"),
             (f.latency_ms || 0) + " ms",
-            f.error || f.verdict || "—",
+            f.error || (f.api_status != null ? "API " + f.api_status : "—"),
           ]));
         }
 

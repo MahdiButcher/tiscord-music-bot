@@ -278,7 +278,9 @@ async fn update_config(
         }
     }
     if b.clear_spotify_secret {
-        s.engine.delete_config_value("SPOTIFY_CLIENT_SECRET").await?;
+        s.engine
+            .delete_config_value("SPOTIFY_CLIENT_SECRET")
+            .await?;
     } else if let Some(v) = b.spotify_client_secret
         && !v.trim().is_empty()
     {
